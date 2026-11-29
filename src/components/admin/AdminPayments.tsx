@@ -66,7 +66,10 @@ export function AdminPayments() {
         {
           ok: setup.storage,
           label: 'Banco de pedidos',
-          hint: setup.storage ? 'Conectado.' : 'Conecte o Upstash Redis na Vercel (veja o README).',
+          hint: setup.storage
+            ? 'Conectado.'
+            : (setup.storageNote ??
+              'Conecte o Upstash Redis na Vercel (Storage → Upstash) e faça Redeploy. Sem ele, o pagamento pelo site fica indisponível.'),
         },
         {
           ok: setup.publicUrl,

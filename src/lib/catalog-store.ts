@@ -33,11 +33,35 @@ export function upstashCommand(url: string, token: string, fetchImpl: typeof fet
   }
 }
 
-/** Endereço e token do Upstash nas variáveis de ambiente (Vercel → Storage), se houver. */
-export function upstashConfig(): { url: string; token: string } | undefined {
-  const url = env('KV_REST_API_URL') ?? env('UPSTASH_REDIS_REST_URL')
-  const token = env('KV_REST_API_TOKEN') ?? env('UPSTASH_REDIS_REST_TOKEN')
-  return url && token ? { url, token } : undefined
+/** Pares de variáveis (endereço, token) que o Upstash cria, sem prefixo. */
+const UPSTASH_VARS = [
+  ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+  ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+] as const
+
+/**
+ * Endereço e token do Upstash nas variáveis de ambiente (Vercel → Storage), se houver. Ao conectar
+ * o banco, a Vercel pode pôr um prefixo nos nomes (ex.: STORAGE_KV_REST_API_URL): vale também.
+ */
+export function upstashConfig(
+  vars: Record<string, string | undefined> = process.env,
+): { url: string; token: string } | undefined {
+  const value = (name: string) => vars[name]?.trim() || undefined
+  for (const [urlName, tokenName] of UPSTASH_VARS) {
+    const url = value(urlName)
+    const token = value(tokenName)
+    if (url && token) return { url, token }
+  }
+  for (const [urlName, tokenName] of UPSTASH_VARS) {
+    for (const name of Object.keys(vars).sort()) {
+      if (!name.endsWith(`_${urlName}`)) continue
+      const prefix = name.slice(0, -urlName.length)
+      const url = value(name)
+      const token = value(`${prefix}${tokenName}`)
+      if (url?.startsWith('https://') && token) return { url, token }
+    }
+  }
+  return undefined
 }
 
 function upstashStorage(url: string, token: string, fetchImpl: typeof fetch = fetch, key = KEY): CatalogStorage {

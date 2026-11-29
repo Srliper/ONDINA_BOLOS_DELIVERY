@@ -157,6 +157,8 @@ export interface PaymentSetup {
   mode: 'producao' | 'teste' | 'desligado'
   /** Banco de pedidos ligado (sem ele não há onde guardar o pedido pago). */
   storage: boolean
+  /** Por que o banco não ligou, quando dá para saber (ex.: só há REDIS_URL, sem a API REST). */
+  storageNote?: string
   /** Assinatura secreta das notificações configurada. */
   webhookSecret: boolean
   /** Endereço público do site e se é https (o Mercado Pago só volta e notifica em https). */
@@ -166,7 +168,7 @@ export interface PaymentSetup {
 }
 
 export function paymentSetup(
-  env: { token?: string | undefined; webhookSecret?: string | undefined },
+  env: { token?: string | undefined; webhookSecret?: string | undefined; redisUrl?: string | undefined },
   storage: boolean,
   siteUrl: string,
 ): PaymentSetup {
@@ -177,6 +179,12 @@ export function paymentSetup(
     enabled: mode !== 'desligado' && storage,
     mode,
     storage,
+    ...(!storage && env.redisUrl
+      ? {
+          storageNote:
+            'Achei REDIS_URL, mas o site usa a API REST do Upstash: falta KV_REST_API_URL e KV_REST_API_TOKEN (Upstash → seu banco → REST API).',
+        }
+      : {}),
     webhookSecret: Boolean(env.webhookSecret?.trim()),
     siteUrl: base,
     publicUrl: base.startsWith('https://'),
