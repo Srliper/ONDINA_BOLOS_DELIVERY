@@ -21,3 +21,29 @@ describe('paymentSetup', () => {
     expect(setup).toMatchObject({ enabled: false, storage: false, publicUrl: false, webhookSecret: false })
   })
 })
+
+describe('upstashConfig', () => {
+  it('lê os nomes padrão e os nomes com prefixo que a Vercel cria', async () => {
+    const { upstashConfig } = await import('@/lib/catalog-store')
+    expect(upstashConfig({ KV_REST_API_URL: 'https://a.upstash.io', KV_REST_API_TOKEN: 't' })).toEqual({
+      url: 'https://a.upstash.io',
+      token: 't',
+    })
+    expect(upstashConfig({ STORAGE_KV_REST_API_URL: 'https://b.upstash.io', STORAGE_KV_REST_API_TOKEN: 'u' })).toEqual({
+      url: 'https://b.upstash.io',
+      token: 'u',
+    })
+    expect(
+      upstashConfig({ ONDINA_UPSTASH_REDIS_REST_URL: 'https://c.upstash.io', ONDINA_UPSTASH_REDIS_REST_TOKEN: 'v' }),
+    ).toEqual({ url: 'https://c.upstash.io', token: 'v' })
+    // Só o token de leitura, ou só REDIS_URL, não servem.
+    expect(upstashConfig({ KV_REST_API_URL: 'https://a.upstash.io', KV_REST_API_READ_ONLY_TOKEN: 'r' })).toBeUndefined()
+    expect(upstashConfig({ REDIS_URL: 'rediss://x' })).toBeUndefined()
+  })
+
+  it('avisa quando só existe REDIS_URL', () => {
+    const setup = paymentSetup({ token: 'APP_USR-1', redisUrl: 'rediss://x' }, false, 'https://x.com')
+    expect(setup.enabled).toBe(false)
+    expect(setup.storageNote).toContain('KV_REST_API_URL')
+  })
+})

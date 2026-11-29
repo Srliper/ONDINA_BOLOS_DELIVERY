@@ -240,6 +240,9 @@ export const getPaymentSetup = createServerFn({ method: 'GET' }).handler((): Pro
       {
         token: process.env['MERCADOPAGO_ACCESS_TOKEN'],
         webhookSecret: process.env['MERCADOPAGO_WEBHOOK_SECRET'],
+        redisUrl: Object.entries(process.env).find(
+          ([name, value]) => value && /(^|_)(REDIS_URL|KV_URL)$/.test(name),
+        )?.[1],
       },
       getOrdersStorage().kind !== 'none',
       siteOrigin(),
